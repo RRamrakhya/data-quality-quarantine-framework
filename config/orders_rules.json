@@ -1,0 +1,15 @@
+{
+  "rules": [
+    {"type": "not_null",       "column": "order_id"},
+    {"type": "unique",         "column": "order_id"},
+    {"type": "not_null",       "column": "customer_id"},
+    {"type": "foreign_key",    "column": "customer_id", "reference_file": "customers.csv", "reference_column": "customer_id"},
+    {"type": "allowed_values", "column": "status", "values": ["created", "paid", "shipped", "delivered", "cancelled"]},
+    {"type": "in_range",       "column": "amount", "min": 0, "max": 100000},
+    {"type": "in_range",       "column": "amount", "max": 10000, "severity": "warn", "name": "amount_suspiciously_high"},
+    {"type": "regex",          "column": "email", "pattern": "[^@\\s]+@[^@\\s]+\\.[^@\\s]+", "severity": "warn"},
+    {"type": "column_compare", "column": "ship_date", "op": ">=", "other": "order_date"},
+    {"type": "min_row_count",  "min": 1000},
+    {"type": "freshness",      "column": "order_date", "max_age_days": 3}
+  ]
+}

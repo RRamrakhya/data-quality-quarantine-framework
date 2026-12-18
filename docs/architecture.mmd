@@ -1,0 +1,9 @@
+flowchart LR
+  RAW["Incoming batch<br/>(DataFrame)"] --> RULES["Rules from JSON config<br/>not_null, unique, in_range, allowed_values,<br/>regex, foreign_key, column_compare,<br/>min_row_count, freshness"]
+  CFG["config/orders_rules.json"] --> RULES
+  RULES --> ENG{"run_checks()<br/>every rule, every row"}
+  ENG -->|"passes all rules"| CLEAN["Clean rows"]
+  ENG -->|"fails 1+ rules"| Q["Quarantine<br/>row + failed rule names"]
+  ENG --> GATE{"Gate<br/>max quarantine rate"}
+  GATE -->|"within threshold"| LOAD["Load clean rows"]
+  GATE -->|"breach"| STOP["Stop the pipeline"]

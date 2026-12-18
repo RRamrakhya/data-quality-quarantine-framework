@@ -1,0 +1,36 @@
+== Scenario A: a normal day (20,000 orders with a known number of injected defects)
+  injected: null_customer_id=60, negative_amount=50, invalid_status=45, bad_email=35, ship_before_order=30, orphan_customer=25, amount_outlier=15, duplicate_order_id=40
+  rows in=20,040  clean=19,790  quarantined=250 (1.25%)  rows with warnings=50
+  rule                              severity   failed rows
+  not_null:order_id                 error                0
+  unique:order_id                   error               40
+  not_null:customer_id              error               60
+  foreign_key:customer_id           error               25
+  allowed_values:status             error               45
+  in_range:amount                   error               50
+  amount_suspiciously_high          warn                15
+  regex:email                       warn                35
+  column_compare:ship_date          error               30
+  dataset check min_row_count       PASS  20040 rows (minimum 1000)
+  dataset check freshness           PASS  newest order_date is 2026-01-30 (1 days old, limit 3)
+  GATE: PASSED
+
+  first quarantined rows:
+ order_id  customer_id    status  amount         _dq_failed_rules
+        6       900015   created   19.78  foreign_key:customer_id
+      138         1366   created   25.45 column_compare:ship_date
+      334          897 delivered  -41.09          in_range:amount
+      419         <NA>   created   94.46     not_null:customer_id
+
+  files written: clean.csv, quarantine.csv, report.json
+  conservation check: clean + quarantine = 20,040 = rows in (20,040) -> True
+
+== Scenario B: a bad upstream deploy nulls out customer_id on 30% of rows
+  quarantined=6,190 (30.89%)
+  GATE: FAILED - quarantine rate 30.89% exceeds limit 5.00%
+  -> the pipeline stops instead of silently loading a table that is 30% smaller than yesterday's
+
+== Scenario C: the extract is stale and too small (only 400 rows, all from 12 days ago)
+  dataset check min_row_count       FAIL  400 rows (minimum 1000)
+  dataset check freshness           FAIL  newest order_date is 2026-01-19 (12 days old, limit 3)
+  GATE: FAILED - 2 dataset-level check(s) failed
